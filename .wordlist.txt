@@ -2,3 +2,4 @@ Bilderbeek's
 Codecov
 MusicTheory
 Richèl
+WebAssembly

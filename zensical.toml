@@ -6,6 +6,7 @@ edit_uri = "blob/main/docs/"
 
 nav = [
   { "Start" = "README.md"},
+  { "Run" = "run.md"},
   { "Screenshots" = "screenshots.md"}
 ]
 

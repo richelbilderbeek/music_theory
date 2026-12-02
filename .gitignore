@@ -46,6 +46,10 @@ MusicTheoryDesktop
 
 site/
 
+# WebAssembly build output
+docs/app/musictheory_wasm.js
+docs/app/musictheory_wasm.wasm
+
 wordlist.dic
 
 coverage/

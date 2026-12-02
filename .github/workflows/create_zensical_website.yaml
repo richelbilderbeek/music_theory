@@ -1,4 +1,7 @@
 # Adapted from https://zensical.org/docs/publish-your-site/#with-github-actions
+#
+# Also builds the WebAssembly version of MusicTheory,
+# which is used by the 'Run' page of the website.
 name: Create Zensical website
 
 on:
@@ -10,6 +13,14 @@ on:
       - .github/workflows/create_zensical_website.yaml
       - 'docs/**'
       - zensical.toml
+      - 'wasm/**'
+      - musicchord.cpp
+      - musicchord.h
+      - musicnote.cpp
+      - musicnote.h
+      - musicscale.cpp
+      - musicscale.h
+      - scripts/build_wasm.sh
 
 permissions:
   contents: read
@@ -28,6 +39,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: 3.x
+      - uses: mymindstorm/setup-emsdk@v14
+      - name: Build WebAssembly version
+        run: ./scripts/build_wasm.sh
       - run: pip install zensical
       - run: zensical build --clean --strict
       - uses: actions/upload-pages-artifact@v4

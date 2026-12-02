@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MusicTheory</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 1rem; color: #222; }
+  .app { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
+  svg { width: 380px; max-width: 100%; height: auto; border: 1px solid #ccc; background: #fff; }
+  .controls { flex: 1 1 280px; max-width: 420px; display: grid; grid-template-columns: auto 1fr; gap: 0.6rem 0.8rem; align-items: center; min-width: 280px; }
+  .controls h3 { grid-column: 1 / -1; margin: 0.4rem 0 0; font-size: 1rem; }
+  .notes { grid-column: 2; font-family: monospace; }
+  .chords { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; }
+  .scale2 { display: contents; }
+  .scale2.hidden > * { display: none; }
+  .legend { grid-column: 1 / -1; font-size: 0.9rem; }
+  .swatch { display: inline-block; width: 0.9em; height: 0.9em; border: 1px solid #555; border-radius: 50%; vertical-align: middle; }
+  input[type=checkbox], input[type=radio] { accent-color: #ff9800; }
+  #status { color: #a00; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<div class="app">
+  <svg id="graph" viewBox="0 0 480 480" role="img" aria-label="Chord relations"></svg>
+  <div class="controls">
+    <span>Mode</span>
+    <span>
+      <label><input type="radio" name="mode" value="1" checked> One scale</label>
+      <label><input type="radio" name="mode" value="2"> Two scales</label>
+    </span>
+
+    <h3>Scale 1</h3>
+    <label for="root_1">Root</label><select id="root_1"></select>
+    <label for="scale_1">Scale</label><select id="scale_1"></select>
+    <span>Notes</span><span class="notes" id="notes_1"></span>
+
+    <div class="scale2 hidden" id="scale2">
+      <h3>Scale 2</h3>
+      <label for="root_2">Root</label><select id="root_2"></select>
+      <label for="scale_2">Scale</label><select id="scale_2"></select>
+      <span>Notes</span><span class="notes" id="notes_2"></span>
+      <div class="legend">
+        <span class="swatch" style="background:#f44"></span> scale 1 only
+        <span class="swatch" style="background:#4c4"></span> scale 2 only
+        <span class="swatch" style="background:#ff4"></span> both
+      </div>
+    </div>
+
+    <h3>Chords to display</h3>
+    <div class="chords" id="chords"></div>
+  </div>
+</div>
+<div id="status">Loading WebAssembly module...</div>
+
+<script src="musictheory_wasm.js"></script>
+<script>
+(async () => {
+  const status = document.getElementById('status');
+  let mod;
+  try {
+    mod = await createMusicTheoryModule();
+  } catch (e) {
+    status.textContent = 'Could not load the WebAssembly module: ' + e;
+    return;
+  }
+  status.textContent = '';
+
+  const json = (p) => JSON.parse(mod.UTF8ToString(p));
+  const $ = (id) => document.getElementById(id);
+  const notes = json(mod._music_note_names());
+  const scales = json(mod._music_scale_names());
+  const chord_types = json(mod._music_chord_type_names());
+
+  function fill(select, items, selected) {
+    items.forEach((name, i) => select.add(new Option(name, i, false, i === selected)));
+  }
+  // Defaults: C major, as in the desktop version, and A harmonic minor
+  fill($('root_1'), notes, 0);
+  fill($('root_2'), notes, notes.indexOf('A'));
+  fill($('scale_1'), scales, scales.indexOf('major'));
+  fill($('scale_2'), scales, scales.indexOf('harmonic minor'));
+  chord_types.forEach((name, i) => {
+    const label = document.createElement('label');
+    label.innerHTML = '<input type="checkbox" checked data-bit="' + i + '"> ' + name;
+    $('chords').appendChild(label);
+  });
+
+  const svg = $('graph');
+  const ns = 'http://www.w3.org/2000/svg';
+  function el(name, attrs, parent) {
+    const e = document.createElementNS(ns, name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    parent.appendChild(e);
+    return e;
+  }
+
+  function draw() {
+    const two = document.querySelector('input[name=mode]:checked').value === '2';
+    $('scale2').classList.toggle('hidden', !two);
+    let mask = 0;
+    for (const cb of $('chords').querySelectorAll('input')) {
+      if (cb.checked) mask |= 1 << Number(cb.dataset.bit);
+    }
+    const r = json(mod._music_relations(
+      Number($('root_1').value), Number($('scale_1').value),
+      two ? Number($('root_2').value) : -1, Number($('scale_2').value),
+      mask));
+    svg.replaceChildren();
+    if (r.error) { status.textContent = r.error; return; }
+    status.textContent = '';
+    $('notes_1').textContent = r.notes_1.join('-');
+    $('notes_2').textContent = r.notes_2.join('-');
+
+    // As in QtChordRelationsWidget: chords on a circle,
+    // edge width is the square of the number of shared notes
+    const n = r.chords.length;
+    const size = 480, ray = 0.4 * size;
+    const pos = r.chords.map((_, i) => {
+      const angle = 2.0 * Math.PI * i / n;
+      return [size / 2 + Math.sin(angle) * ray, size / 2 - Math.cos(angle) * ray];
+    });
+    for (const [i, j, same] of r.edges) {
+      el('line', {
+        x1: pos[i][0], y1: pos[i][1], x2: pos[j][0], y2: pos[j][1],
+        stroke: '#000', 'stroke-width': same * same, 'stroke-opacity': 0.6
+      }, svg);
+    }
+    const colors = two ? { 1: '#f44', 2: '#4c4', 3: '#ff4' } : { 1: '#c8c8c8' };
+    r.chords.forEach((chord, i) => {
+      const g = el('g', {}, svg);
+      el('title', {}, g).textContent = chord.notes.join('-');
+      el('circle', {
+        cx: pos[i][0], cy: pos[i][1], r: 24,
+        fill: colors[chord.in], stroke: '#000'
+      }, g);
+      const t = el('text', {
+        x: pos[i][0], y: pos[i][1], 'text-anchor': 'middle',
+        'dominant-baseline': 'central', 'font-size': 14
+      }, g);
+      t.textContent = chord.name;
+    });
+    if (n === 0) {
+      el('text', { x: size / 2, y: size / 2, 'text-anchor': 'middle' }, svg)
+        .textContent = 'No chords to display';
+    }
+  }
+  document.querySelectorAll('select, input').forEach(e => e.addEventListener('change', draw));
+  draw();
+})();
+</script>
+</body>
+</html>
