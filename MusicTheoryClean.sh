@@ -8,6 +8,6 @@ rm ui_*.h
 rm qrc_*.cpp
 rm moc_*.cpp
 rm object_script*.*
-rm *_plugin_import.cpp
+rm ./*_plugin_import.cpp
 rm -rf debug
 rm -rf release

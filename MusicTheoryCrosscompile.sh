@@ -9,11 +9,11 @@ then
   exit
 fi
  
-for myprofile in $(ls | egrep ".pro\>")
+for myprofile in *.pro
 do
-  mytarget=$(echo "${myprofile}" | sed "s/\.pro//")
+  mytarget="${myprofile%.pro}"
    
-  $MY_QMAKE $myprofile
+  $MY_QMAKE "$myprofile"
    
   if [ ! -e Makefile ]
   then
@@ -22,10 +22,10 @@ do
    
   make
    
-  if [ -e ./release/$mytarget".exe" ]
+  if [ -e ./release/"$mytarget"".exe" ]
   then
     echo "${mytarget}: SUCCESS"
-    cp ./release/$mytarget".exe" ~/bin/
+    cp ./release/"$mytarget"".exe" ~/bin/
   else
     echo "${mytarget}: FAIL"
   fi
