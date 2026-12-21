@@ -29,7 +29,7 @@ include(../RibiClasses/CppMenuDialog/CppMenuDialog.pri)
 include(../RibiClasses/CppTestTimer/CppTestTimer.pri)
 include(../RibiClasses/CppTrace/CppTrace.pri)
 include(CppMusic.pri)
-include(../MusicTheory/MusicTheoryConsole.pri)
+include(MusicTheoryConsole.pri)
 
 SOURCES += main.cpp
 

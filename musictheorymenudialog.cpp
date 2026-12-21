@@ -80,7 +80,7 @@ std::vector<std::string> ribi::MusicTheoryMenuDialog::GetVersionHistory() const 
   return {
     "2012-08-10: version 1.0: initial version",
     "2012-08-11: version 1.1: changes in the background, support crosscompiling to Windows",
-    "2012-08-17: version 1.2: added multi-scale chord relations"
+    "2012-08-17: version 1.2: added multi-scale chord relations",
     "2015-11-12: version 1.3: moved to own GitHub"
   };
 }

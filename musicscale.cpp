@@ -4,7 +4,6 @@
 
 #include <stdexcept>
 #include "musicchord.h"
-#include "trace.h"
 
 #pragma GCC diagnostic pop
 
@@ -31,7 +30,6 @@ boost::shared_ptr<ribi::Music::Scale> ribi::Music::Scale::CreateScale(
   );
   if (i == v.end())
   {
-    TRACE(scale_name);
     throw std::logic_error("Scale name is not found");
   }
   return *i;

@@ -6,7 +6,6 @@
 #include <stdexcept>
 #include <vector>
 
-#include "trace.h"
 
 ribi::Music::Note::Note(const int i, const std::pair<int,int>& length)
   : m_accidental(ribi::Music::Note::Accidental::none),
@@ -32,8 +31,6 @@ ribi::Music::Note::Note(const int i, const std::pair<int,int>& length)
     case 10: m_letter = Letter::A; m_accidental = Accidental::sharp; break;
     case 11: m_letter = Letter::B; m_accidental = Accidental::none ; break;
     default:
-      TRACE(i);
-      assert(!"Should not get here");
       throw std::logic_error("Invalid value for note; must be in range [0,12>");
   }
 }
@@ -51,7 +48,6 @@ ribi::Music::Note::Note(const std::string& s, const std::pair<int,int>& length)
   if (s.size() > 2) throw std::logic_error("A music note cannot consist of more than two character");
   if (s.size() == 2 && (s[1] != '#' && s[1] != 'b'))
   {
-    TRACE(s);
     throw std::logic_error("A music note's second character must be either absent, '#' or 'b'");
   }
   switch (s[0])
