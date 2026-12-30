@@ -3,3 +3,9 @@ Codecov
 MusicTheory
 Richèl
 WebAssembly
+CI
+GoatCounter
+Zensical
+ID
+GPL
+music_theory
